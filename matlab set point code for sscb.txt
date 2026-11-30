@@ -1,0 +1,21 @@
+function [V_cmd, R_load, R_leak] = Setpoints(mode, fault_on, V_set, I_set, I_leak_mA)
+% Source / load / leakage setpoints. V_set in V RMS, I_set in A RMS, I_leak in mA RMS.
+% Normal/Short/Residual: V_set and I_set apply from t=0 (custom operating point).
+% Overcurrent (2): healthy 230 V/10 A until fault_on, then I_set (25 A if I_set<=16 A).
+% Overvoltage (3): healthy 230 V/10 A until fault_on, then V_set (270 V if V_set<=255 V).
+V = V_set;  I = I_set;
+if mode == 2
+    V = V_set; I = 10.0;
+    if fault_on > 0.5
+        if I_set > 16.0, I = I_set; else, I = 25.0; end
+    end
+elseif mode == 3
+    V = 230.0; I = I_set;
+    if fault_on > 0.5
+        if V_set > 255.0, V = V_set; else, V = 270.0; end
+    end
+end
+V_cmd  = V;
+R_load = max(V / max(I, 0.1) - 0.35, 0.05);   % 0.35 ohm = source RL + MOSFET Ron
+R_leak = max(V / max(I_leak_mA/1000, 0.001), 1.0);
+end
